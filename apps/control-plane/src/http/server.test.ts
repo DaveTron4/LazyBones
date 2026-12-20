@@ -21,6 +21,8 @@ beforeEach(async () => {
     log: (m) => logs.push(m),
     pairRateLimit: 3,
     helloTimeoutMs: 200,
+    installer: { controlPlaneUrl: 'https://api.example.com', image: 'ghcr.io/owner/agent:stable' },
+    installRateLimit: 6,
   });
   await app.listen({ port: 0, host: '127.0.0.1' });
   baseUrl = `127.0.0.1:${(app.server.address() as AddressInfo).port}`;
@@ -80,6 +82,40 @@ describe('GET /health', () => {
   it('is ok', async () => {
     const res = await app.inject({ method: 'GET', url: '/health' });
     expect(res.json()).toEqual({ ok: true });
+  });
+});
+
+describe('GET /install/:file', () => {
+  it('serves both installers for a well-formed code without caching', async () => {
+    for (const kind of ['ps1', 'sh']) {
+      const res = await app.inject({ method: 'GET', url: `/install/ABCD-EFGH.${kind}` });
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['content-type']).toBe('text/plain; charset=utf-8');
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.body).toContain('PAIR_CODE: "ABCD-EFGH"');
+      expect(res.body).toContain('CONTROL_PLANE_URL: "https://api.example.com"');
+    }
+  });
+
+  it('rejects anything that is not a code and a known script type', async () => {
+    for (const file of [
+      'ABCD-EFG0.ps1',
+      'abcd-efgh.ps1',
+      'ABCD-EFGH.exe',
+      '..%2Fetc',
+      'ABCD-EFGH',
+    ]) {
+      const res = await app.inject({ method: 'GET', url: `/install/${file}` });
+      expect(res.statusCode, file).toBe(404);
+    }
+  });
+
+  it('is rate limited', async () => {
+    const codes = [];
+    for (let i = 0; i < 7; i++) {
+      codes.push((await app.inject({ method: 'GET', url: '/install/ABCD-EFGH.sh' })).statusCode);
+    }
+    expect(codes).toEqual([200, 200, 200, 200, 200, 200, 429]);
   });
 });
 

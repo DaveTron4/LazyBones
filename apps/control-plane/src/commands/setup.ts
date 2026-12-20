@@ -1,6 +1,7 @@
 import { PAIRING_CODE_TTL_MS } from '@craftctl/db';
 import { SlashCommandBuilder } from 'discord.js';
 import { renderAgentCompose } from '../core/agent-bundle.js';
+import { installCommands } from '../core/installer.js';
 import { escapeAgentText } from '../core/notifications.js';
 import { COLORS, type CommandContext } from '../discord/context.js';
 import type { CommandDefinition, Services } from '../discord/registry.js';
@@ -93,6 +94,7 @@ async function start(ctx: CommandContext, services: Services) {
     image: agentImage,
   });
   const minutes = PAIRING_CODE_TTL_MS / 60_000;
+  const commands = installCommands(agentControlPlaneUrl, code);
   await ctx.respond({
     content: '',
     embeds: [
@@ -100,16 +102,21 @@ async function start(ctx: CommandContext, services: Services) {
         color: COLORS.ok,
         title: `Pairing code: ${code}`,
         description: [
-          'On the machine that will run Minecraft (it needs to be on while people play):',
+          'On the computer that will run Minecraft (it needs to be on while people play), paste **one** command:',
           '',
-          `1. Install [Docker Desktop](${DOCKER_URL}) and start it.`,
-          '2. Make a new folder and save the attached `compose.yaml` in it.',
-          '3. Open a terminal in that folder and run `docker compose up -d`.',
-          '4. Check here with `/setup status`.',
+          '**Windows:** open **PowerShell** (Start menu → type PowerShell) and paste:',
+          '```',
+          commands.windows,
+          '```',
+          '**macOS or Linux:** open a terminal and paste:',
+          '```',
+          commands.unix,
+          '```',
+          'It installs Docker if needed (Windows asks for permission and may want a restart), saves the setup in a `Lazybones` folder and connects the computer. Then check here with `/setup status`.',
           '',
-          `Already have an agent folder? Set \`PAIR_CODE=${code}\` and \`CONTROL_PLANE_URL=${agentControlPlaneUrl}\` in its \`.env\` instead, then run \`docker compose up -d\`.`,
+          `**By hand instead:** install [Docker](${DOCKER_URL}), save the attached \`compose.yaml\` in a new folder and run \`docker compose up -d\` there. Already have an agent folder? Set \`PAIR_CODE=${code}\` and \`CONTROL_PLANE_URL=${agentControlPlaneUrl}\` in its \`.env\` and run \`docker compose up -d\`.`,
           '',
-          `The code works once and expires in ${minutes} minutes. Pairing again replaces the old host. Keep the file private until then.`,
+          `The code works once and expires in ${minutes} minutes. Pairing again replaces the old host. Keep the command and the file private until then.`,
         ].join('\n'),
       },
     ],
