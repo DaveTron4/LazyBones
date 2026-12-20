@@ -1,7 +1,7 @@
 <div align="center">
   <img src="./img/server-icon.jpg" alt="" width="80" height="80">
 
-# craftctl
+# Lazybones
 
 **On-demand Minecraft servers you control from Discord, on your own cloud or your own machine. You only pay while you play.**
 
@@ -9,8 +9,9 @@
 
 </div>
 
-> `craftctl` is a working name. It grew out of _Bedrock Control_, a class project; that original
-> code is in the git history before the `legacy/` folder was removed.
+> Lazybones ([lazybonesbot.com](https://lazybonesbot.com)) grew out of _Bedrock Control_, a class project; that
+> original code is in the git history before the `legacy/` folder was removed. Inside the code, packages,
+> images and volumes still use the earlier working name `craftctl` ([ADR-0008](docs/adr/0008-product-name-lazybones.md)).
 
 ## What it does
 

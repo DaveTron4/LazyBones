@@ -1,5 +1,5 @@
 export interface AgentComposeOptions {
-  /** How the agent reaches this control plane, e.g. https://craftctl.example.com */
+  /** How the agent reaches this control plane, e.g. https://api.example.com */
   controlPlaneUrl: string;
   /** One-time code from /setup start. Ignored once the agent has saved its token. */
   pairCode: string;
@@ -16,7 +16,7 @@ const quote = (value: string): string => JSON.stringify(value);
  * Keep it in step with deploy/agent/compose.yaml (a test compares them).
  */
 export function renderAgentCompose(options: AgentComposeOptions): string {
-  return `# craftctl agent: runs Minecraft on this machine for your Discord server.
+  return `# Lazybones agent: runs Minecraft on this machine for your Discord server.
 # Save this file in its own folder, then run in that folder:
 #   docker compose up -d
 # Check in Discord with /setup status. Guide: docs/getting-started.md

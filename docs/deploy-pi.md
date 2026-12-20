@@ -219,11 +219,15 @@ Until now the bot only accepts agents from your home network or Tailscale. To le
 
 ### 1. Create the tunnel (in your browser)
 
-1. In the Cloudflare dashboard, open **Zero Trust → Networks → Tunnels** and choose **Create a tunnel → Cloudflared**. Name it `craftctl`.
-2. For the environment, choose **Docker**. Cloudflare shows a command with `--token eyJ…`. Copy only the long token after `--token`. It's a secret: don't share it.
+1. In the Cloudflare dashboard, open **Zero Trust → Networks → Tunnels** and choose **Create a tunnel → Cloudflared**. Name it after your bot, for example `lazybones`.
+2. For the environment, choose **Docker**. Cloudflare shows a command with `--token eyJ…`. Don't run it. Copy only the long token after `--token`. It's a secret: don't share it.
+   Cloudflare won't let you continue until the tunnel connects. Leave the page open, do [step 2](#2-turn-it-on-on-the-pi), and come back: the connector then shows **Connected** and **Next** works.
 3. Add a **public hostname** (Cloudflare may call it a _published application route_):
-   - Subdomain `craftctl`, your domain.
-   - Service type **HTTP**, URL **`control-plane:8080`**.
+   - Subdomain `api`, your domain.
+   - Service type **HTTP** (not HTTPS: Cloudflare adds HTTPS on the outside), URL **`control-plane:8080`**.
+
+   Don't create a DNS record by hand. Cloudflare adds the right one (a proxied CNAME to `<tunnel id>.cfargotunnel.com`) when you save, and refuses if a record with that name already exists.
+
 4. Save.
 
 ### 2. Turn it on (on the PI)
@@ -238,7 +242,7 @@ Set or add these lines (use your domain and token):
 
 ```
 CLOUDFLARE_TUNNEL_TOKEN=eyJ...
-AGENT_CONTROL_PLANE_URL=https://craftctl.your-domain.com
+AGENT_CONTROL_PLANE_URL=https://api.your-domain.com
 TRUST_PROXY=cloudflare
 BIND_ADDRESS=127.0.0.1
 ```
@@ -254,7 +258,7 @@ docker compose --profile tunnel up -d
 Check it from any computer, including your phone on mobile data:
 
 ```bash
-curl https://craftctl.your-domain.com/health
+curl https://api.your-domain.com/health
 ```
 
 You should see `{"ok":true}`. Add `--profile tunnel` to your cron line too, after the folder:
@@ -265,11 +269,11 @@ You should see `{"ok":true}`. Add `--profile tunnel` to your cron line too, afte
 
 ### 3. Move your own agent to the public address (on the LAPTOP)
 
-In `deploy\agent`, run `notepad .env`, set `CONTROL_PLANE_URL=https://craftctl.your-domain.com`, then run `docker compose up -d`. Its pairing stays valid, and you no longer need Tailscale for it.
+In `deploy\agent`, run `notepad .env`, set `CONTROL_PLANE_URL=https://api.your-domain.com`, then run `docker compose up -d`. Its pairing stays valid, and you no longer need Tailscale for it.
 
 ### 4. Let other Discord servers add the bot
 
-1. In the [Discord Developer Portal](https://discord.com/developers/applications), open your app → **Bot**, and turn on **Public Bot**.
+1. In the [Discord Developer Portal](https://discord.com/developers/applications), open your app → **Bot**, and turn on **Public Bot**. While you're there, give the app and the bot their public name (**General Information → Name** and **Bot → Username**, for example `Lazybones`) and an icon: that name is what people see when they invite it.
 2. Make the commands global. **On the PI**, in `.env`, empty `DISCORD_DEV_GUILD_ID=` and set `DISCORD_CLEAR_GUILD_COMMANDS=<your test server ID>`, which removes the old test-server copies so commands don't show twice. Then run `docker compose --profile tunnel up -d`. Global commands can take up to an hour to appear. After one successful start, empty `DISCORD_CLEAR_GUILD_COMMANDS=` again.
 3. Share the invite link and the customer guide, [getting-started.md](getting-started.md).
 
@@ -281,11 +285,13 @@ The file `/setup start` hands out uses `craftctl-agent:stable`, which exists onc
 
 ## Troubleshooting
 
-| Symptom                                                   | Fix                                                                                                                                                                       |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pull access denied` / `unauthorized` for `ghcr.io/...`   | Run `docker login ghcr.io` again with a token that has `read:packages`. For cron, log in as the same user that owns the crontab.                                          |
-| `no matching manifest for linux/arm/v7`                   | The OS is 32-bit. Reinstall with **Raspberry Pi OS Lite (64-bit)**.                                                                                                       |
-| Commands answer twice, or fail with "Unknown interaction" | The laptop's bot is still running. `docker compose stop control-plane` on the laptop.                                                                                     |
-| The agent logs `ECONNREFUSED` or times out                | Check the Pi's IP and that `curl http://<Pi IP>:8080/health` works from the agent's machine. Some routers isolate Wi-Fi clients ("AP isolation").                         |
-| `https://craftctl.…/health` shows a Cloudflare error 502  | The tunnel works but can't reach the bot: the public hostname's service must be `http://control-plane:8080`, and `docker compose ps` should show `control-plane` running. |
-| `Database ready` never appears                            | `docker compose logs postgres`. If you changed `POSTGRES_PASSWORD` after the first start, the old one is still in the volume.                                             |
+| Symptom                                                                   | Fix                                                                                                                                                                       |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pull access denied` / `unauthorized` for `ghcr.io/...`                   | Run `docker login ghcr.io` again with a token that has `read:packages`. For cron, log in as the same user that owns the crontab.                                          |
+| `no matching manifest for linux/arm/v7`                                   | The OS is 32-bit. Reinstall with **Raspberry Pi OS Lite (64-bit)**.                                                                                                       |
+| Commands answer twice, or fail with "Unknown interaction"                 | The laptop's bot is still running. `docker compose stop control-plane` on the laptop.                                                                                     |
+| The agent logs `ECONNREFUSED` or times out                                | Check the Pi's IP and that `curl http://<Pi IP>:8080/health` works from the agent's machine. Some routers isolate Wi-Fi clients ("AP isolation").                         |
+| `https://api.…/health` shows a Cloudflare error 502                       | The tunnel works but can't reach the bot: the public hostname's service must be `http://control-plane:8080`, and `docker compose ps` should show `control-plane` running. |
+| `cloudflared` logs `tls: first record does not look like a TLS handshake` | The public hostname's service type is HTTPS. Change it to **HTTP**.                                                                                                       |
+| `no such service: cloudflared`                                            | The Pi's `compose.yaml` predates the tunnel. Copy the current `deploy/control-plane/compose.yaml` from an up-to-date clone, then `docker compose --profile tunnel up -d`. |
+| `Database ready` never appears                                            | `docker compose logs postgres`. If you changed `POSTGRES_PASSWORD` after the first start, the old one is still in the volume.                                             |

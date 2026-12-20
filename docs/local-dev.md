@@ -1,4 +1,4 @@
-# Run craftctl on your own computer (Windows)
+# Run Lazybones on your own computer (Windows)
 
 This guide runs the whole platform on one Windows laptop: the Discord bot, its database, the agent and the Minecraft server. It's for testing. Your laptop plays the role of the "customer's machine", and you don't need AWS or a Raspberry Pi.
 

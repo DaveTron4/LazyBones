@@ -12,9 +12,9 @@ export const helpCommand: CommandDefinition = {
       embeds: [
         {
           color: COLORS.info,
-          title: 'craftctl',
+          title: 'Lazybones',
           description:
-            'Run your Minecraft server from Discord. It stops itself when nobody is playing.',
+            'Run your Minecraft server from Discord. It naps when nobody is playing, so it only runs while you play.',
           fields: [
             {
               name: 'Everyone',
