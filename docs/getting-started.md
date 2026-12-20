@@ -13,9 +13,9 @@ It takes about 15 minutes:
 
 Open the invite link and choose your Discord server. You need the **Manage Server** permission there.
 
-> **Invite link:** `https://discord.com/oauth2/authorize?client_id=<APPLICATION_ID>&scope=bot+applications.commands&permissions=51200`
+> **[Add Lazybones to your Discord server](https://discord.com/oauth2/authorize?client_id=1489669960954548245&scope=bot+applications.commands&permissions=51200)**
 >
-> (Bot operators: put your app's Application ID in place of `<APPLICATION_ID>` before sharing. 51200 = View Channels, Send Messages, Embed Links, Attach Files.)
+> The bot asks for View Channels, Send Messages, Embed Links and Attach Files (permissions 51200) and nothing else.
 
 ## 2. Install Docker on the Minecraft computer
 
