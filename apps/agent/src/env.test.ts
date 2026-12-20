@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentSocketUrl, loadEnv } from './env.js';
+import { agentSocketUrl, loadEnv, playitEnabled } from './env.js';
 
 describe('loadEnv', () => {
   it('fills in defaults for the compose setup', () => {
@@ -40,6 +40,22 @@ describe('loadEnv', () => {
   it('explains invalid values', () => {
     expect(() => loadEnv({ MC_HOST_PORT: '99999' })).toThrow('MC_HOST_PORT');
     expect(() => loadEnv({ CONTROL_PLANE_URL: 'nope' })).toThrow('CONTROL_PLANE_URL');
+  });
+});
+
+describe('playitEnabled', () => {
+  it('is on by default', () => {
+    expect(playitEnabled(loadEnv({}))).toBe(true);
+    expect(loadEnv({}).PLAYIT_IMAGE).toMatch(/^ghcr\.io\/playit-cloud\/playit-agent:/);
+  });
+
+  it('is off when turned off or when an address is set by hand', () => {
+    expect(playitEnabled(loadEnv({ PLAYIT: 'off' }))).toBe(false);
+    expect(playitEnabled(loadEnv({ MC_PUBLIC_ADDRESS: 'friends.example.com' }))).toBe(false);
+  });
+
+  it('rejects unknown modes', () => {
+    expect(() => loadEnv({ PLAYIT: 'maybe' })).toThrow(/PLAYIT/);
   });
 });
 

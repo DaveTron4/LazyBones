@@ -17,13 +17,16 @@ const ICON: Record<EventKind, string> = {
  * Agent text is untrusted: a compromised host must not be able to ping
  * @everyone or inject formatting. Neutralise mentions and escape markdown.
  */
-export function formatEventText(event: EventMessage): string {
-  const safe = event.message
+export function escapeAgentText(text: string): string {
+  return text
     .replace(/[\\*_~`|>[\]()#-]/g, '\\$&')
     .replace(/@/g, '@​')
     .replace(/<(?=[@#:&!])/g, '<​')
     .slice(0, 1500);
-  return `${ICON[event.kind]} ${safe}`;
+}
+
+export function formatEventText(event: EventMessage): string {
+  return `${ICON[event.kind]} ${escapeAgentText(event.message)}`;
 }
 
 /** Route agent events to the guild's notification channel. */

@@ -32,7 +32,7 @@ Edit `.env`:
 
 - `CONTROL_PLANE_URL`: `http://<the Pi's IP>:8080`. `/setup start` shows the exact value.
 - `PAIR_CODE`: from `/setup start` in Discord (skip it if you moved your data from the laptop and copy the agent state below).
-- `MC_PUBLIC_ADDRESS`: leave it empty for now. You fill it in after setting up playit.gg in step 4.
+- `MC_PUBLIC_ADDRESS`: leave it empty. The agent then sets up playit.gg by itself (step 4).
 
 Check that the machine can reach the bot: opening `http://<the Pi's IP>:8080/health` in a browser should show `{"ok":true}`.
 
@@ -51,6 +51,23 @@ You should see `Connected to the control plane`. In Discord, `/setup status` sho
 ## 4. Let friends join with playit.gg
 
 [playit.gg](https://playit.gg) gives your server a public address and forwards players to it through an outgoing connection. You don't touch your router, and friends never see your home IP. The free plan is enough for a friend group.
+
+### Automatic (default)
+
+With `MC_PUBLIC_ADDRESS` empty and `PLAYIT=auto`, the agent sets up playit by itself:
+
+1. After the agent connects, the bot posts "an admin needs to link playit.gg" in the notification channel.
+2. An admin runs **`/setup status`**. It shows a **Link playit.gg** link, visible only to them. Open it, sign in or create a free playit account, and approve.
+3. The agent creates a Minecraft Java tunnel named `lazybones-minecraft` and runs playit as a container next to Minecraft (`craftctl-mc-playit`), sharing its network.
+4. The bot posts the address, such as `example.joinmc.link`. `/server start` and `/server status` show it from then on.
+
+Only share the link with people you trust: whoever approves it owns the tunnel. If playit won't create the tunnel (some accounts must verify their email first), `/setup status` says so. Add a **Minecraft Java** tunnel to `127.0.0.1:25565` for this agent in the playit dashboard, and the agent picks it up within a minute.
+
+The secret playit hands out is stored in the agent's state volume (`agent-state`). To link a different playit account, delete the agent in the playit dashboard: the agent then asks for a new link.
+
+### By hand
+
+If you'd rather run playit yourself (or use port forwarding, a VPN or your own domain), set `PLAYIT=off` or put the address in `MC_PUBLIC_ADDRESS`. Either turns the automatic setup off.
 
 1. Create a free account at playit.gg.
 2. Run the playit agent on **the same machine as the Minecraft server**:

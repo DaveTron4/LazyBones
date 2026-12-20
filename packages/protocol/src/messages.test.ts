@@ -100,6 +100,40 @@ describe('parseAgentMessage', () => {
     expect(result.ok).toBe(false);
   });
 
+  it('parses each tunnel status', () => {
+    const messages = [
+      { status: 'needs_claim', claimUrl: 'https://playit.gg/claim/0a1b2c3d4e5f' },
+      { status: 'connecting' },
+      { status: 'ready', address: 'example.joinmc.link' },
+      { status: 'error', message: 'playit is unreachable' },
+    ];
+    for (const message of messages) {
+      const result = parseAgentMessage(JSON.stringify({ type: 'tunnel', id: 't1', ...message }));
+      expect(result.ok, JSON.stringify(message)).toBe(true);
+    }
+  });
+
+  it('rejects claim links that are not playit.gg', () => {
+    for (const claimUrl of [
+      'https://evil.example/claim/0a1b2c3d',
+      'http://playit.gg/claim/0a1b2c3d',
+      'https://playit.gg/claim/NOT-HEX',
+      'https://playit.gg/claim/0a1b2c3d?next=https://evil.example',
+    ]) {
+      const result = parseAgentMessage(
+        JSON.stringify({ type: 'tunnel', id: 't1', status: 'needs_claim', claimUrl }),
+      );
+      expect(result.ok, claimUrl).toBe(false);
+    }
+  });
+
+  it('rejects a ready tunnel with an invalid address', () => {
+    const result = parseAgentMessage(
+      JSON.stringify({ type: 'tunnel', id: 't1', status: 'ready', address: 'not an address' }),
+    );
+    expect(result.ok).toBe(false);
+  });
+
   it('rejects negative player counts', () => {
     const result = parseAgentMessage(
       JSON.stringify({ type: 'players', id: 'x', online: -1, max: 10, names: [] }),

@@ -6,6 +6,7 @@ import {
   type EventMessage,
   type ResultMessage,
   type ServerState,
+  type TunnelMessage,
 } from '@craftctl/protocol';
 
 /** The hub's view of one agent WebSocket. */
@@ -47,6 +48,26 @@ interface StateWaiter {
   timer: NodeJS.Timeout;
 }
 
+/** The agent's automatic playit.gg tunnel, as last reported. */
+export type TunnelInfo =
+  | { status: 'needs_claim'; claimUrl: string }
+  | { status: 'connecting' }
+  | { status: 'ready'; address: string }
+  | { status: 'error'; message: string };
+
+function toTunnelInfo(message: TunnelMessage): TunnelInfo {
+  switch (message.status) {
+    case 'needs_claim':
+      return { status: 'needs_claim', claimUrl: message.claimUrl };
+    case 'connecting':
+      return { status: 'connecting' };
+    case 'ready':
+      return { status: 'ready', address: message.address };
+    case 'error':
+      return { status: 'error', message: message.message };
+  }
+}
+
 /** What the agent said about itself in hello. */
 export interface AgentInfo {
   joinAddress?: string | undefined;
@@ -58,6 +79,7 @@ interface Session {
   lastSeenMs: number;
   state: ServerState | null;
   players: PlayersSnapshot | null;
+  tunnel: TunnelInfo | null;
   pending: Map<string, PendingRequest>;
   waiters: Set<StateWaiter>;
 }
@@ -65,6 +87,7 @@ interface Session {
 export interface HubListeners {
   onState?: (hostId: string, state: ServerState) => void;
   onEvent?: (hostId: string, event: EventMessage) => void;
+  onTunnel?: (hostId: string, tunnel: TunnelInfo) => void;
   onConnected?: (hostId: string) => void;
   onDisconnected?: (hostId: string) => void;
 }
@@ -99,6 +122,7 @@ export class AgentHub {
       lastSeenMs: this.now(),
       state: null,
       players: null,
+      tunnel: null,
       pending: new Map(),
       waiters: new Set(),
     });
@@ -132,6 +156,11 @@ export class AgentHub {
   /** The address the host's agent reported for players, or null if none/offline. */
   getJoinAddress(hostId: string): string | null {
     return this.sessions.get(hostId)?.joinAddress ?? null;
+  }
+
+  /** The automatic playit tunnel's last reported status, or null if none/offline. */
+  getTunnel(hostId: string): TunnelInfo | null {
+    return this.sessions.get(hostId)?.tunnel ?? null;
   }
 
   getPlayers(hostId: string): PlayersSnapshot | null {
@@ -171,6 +200,14 @@ export class AgentHub {
       case 'event':
         this.options.onEvent?.(hostId, message);
         return;
+      case 'tunnel': {
+        const tunnel = toTunnelInfo(message);
+        session.tunnel = tunnel;
+        // The tunnel's address is what players use; it wins over hello.joinAddress
+        if (tunnel.status === 'ready') session.joinAddress = tunnel.address;
+        this.options.onTunnel?.(hostId, tunnel);
+        return;
+      }
       case 'hello':
       case 'heartbeat':
         return;

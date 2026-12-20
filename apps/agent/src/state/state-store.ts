@@ -13,6 +13,8 @@ const AgentStateSchema = z.object({
   config: ServerConfigSchema.nullable(),
   configVersion: z.number().int().nonnegative(),
   eulaAccepted: z.boolean(),
+  /** playit.gg agent secret, once an admin has linked playit. Never leaves this host. */
+  playitSecret: z.string().min(1).optional(),
 });
 export type AgentState = z.infer<typeof AgentStateSchema>;
 

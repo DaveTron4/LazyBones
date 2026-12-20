@@ -1,6 +1,7 @@
 import type { Repository } from '@craftctl/db';
 import { createEventHandler, type Notifier } from './core/notifications.js';
 import { ServerService } from './core/server-service.js';
+import { createTunnelNoticeHandler } from './core/tunnel-notices.js';
 import { ALL_COMMANDS } from './commands/index.js';
 import { CommandRegistry, type Services } from './discord/registry.js';
 import type { TrustProxy } from './http/client-ip.js';
@@ -25,6 +26,7 @@ export interface ControlPlaneOptions {
 export async function createControlPlane(options: ControlPlaneOptions) {
   const { repo, log } = options;
   const handleEvent = createEventHandler(repo, options.notifier);
+  const handleTunnel = createTunnelNoticeHandler(repo, options.notifier);
   const report = (what: string) => (error: unknown) => {
     log(what, error);
   };
@@ -40,6 +42,9 @@ export async function createControlPlane(options: ControlPlaneOptions) {
     },
     onEvent: (hostId, event) => {
       handleEvent(hostId, event).catch(report('Sending a notification failed'));
+    },
+    onTunnel: (hostId, tunnel) => {
+      handleTunnel(hostId, tunnel).catch(report('Sending a notification failed'));
     },
     onConnected: (hostId) => {
       service?.syncHost(hostId).catch(report('Sending config to a host failed'));

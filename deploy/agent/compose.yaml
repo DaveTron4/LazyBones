@@ -13,6 +13,8 @@ services:
       CONTROL_PLANE_URL: ${CONTROL_PLANE_URL:?Set CONTROL_PLANE_URL in .env, e.g. http://192.168.1.50:8080}
       PAIR_CODE: ${PAIR_CODE:-}
       MC_PUBLIC_ADDRESS: ${MC_PUBLIC_ADDRESS:-}
+      # auto: link playit.gg from Discord (/setup status) when MC_PUBLIC_ADDRESS is empty
+      PLAYIT: ${PLAYIT:-auto}
       MC_DATA_VOLUME: craftctl-agent_mc-data
       MC_NETWORK: craftctl-agent_default
       MC_HOST_PORT: ${MC_HOST_PORT:-25565}

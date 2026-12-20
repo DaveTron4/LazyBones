@@ -1,7 +1,7 @@
 // Thin adapter over the Docker socket. It has no logic worth unit testing and
 // needs a real Docker daemon, so *.adapter.ts files are excluded from coverage.
 import Docker from 'dockerode';
-import type { ContainerRuntime, ContainerSpec } from './runtime.js';
+import type { ContainerRuntime, ContainerSpec, SidecarSpec } from './runtime.js';
 
 function statusCode(error: unknown): number | undefined {
   if (typeof error === 'object' && error !== null && 'statusCode' in error) {
@@ -35,13 +35,16 @@ export class DockerRuntime implements ContainerRuntime {
     });
   }
 
-  async recreate(spec: ContainerSpec): Promise<void> {
-    const existing = this.docker.getContainer(spec.name);
+  private async remove(name: string): Promise<void> {
     try {
-      await existing.remove({ force: true });
+      await this.docker.getContainer(name).remove({ force: true });
     } catch (error) {
       if (statusCode(error) !== 404) throw error;
     }
+  }
+
+  async recreate(spec: ContainerSpec): Promise<void> {
+    await this.remove(spec.name);
     await this.docker.createContainer({
       name: spec.name,
       Image: spec.image,
@@ -56,6 +59,18 @@ export class DockerRuntime implements ContainerRuntime {
         RestartPolicy: { Name: 'no' },
       },
     });
+  }
+
+  async runSidecar(spec: SidecarSpec): Promise<void> {
+    await this.remove(spec.name);
+    const container = await this.docker.createContainer({
+      name: spec.name,
+      Image: spec.image,
+      Env: Object.entries(spec.env).map(([key, value]) => `${key}=${value}`),
+      Labels: { 'dev.craftctl.managed': 'true' },
+      HostConfig: { NetworkMode: `container:${spec.networkOf}`, RestartPolicy: { Name: 'no' } },
+    });
+    await container.start();
   }
 
   async start(name: string): Promise<void> {

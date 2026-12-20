@@ -1,7 +1,7 @@
 import type { ServerConfig } from '@craftctl/config';
 import type { AgentStatus, Repository, ServerRecord } from '@craftctl/db';
 import { CLOSE_UNAUTHORIZED, type ServerState } from '@craftctl/protocol';
-import type { AgentHub, PlayersSnapshot } from '../hub/agent-hub.js';
+import type { AgentHub, PlayersSnapshot, TunnelInfo } from '../hub/agent-hub.js';
 import { DISCORD_FIELD_LIMIT, findBlockedCommand, truncate } from './blocklist.js';
 import { UserError } from './errors.js';
 
@@ -21,6 +21,8 @@ export interface ServerStatus {
   players: PlayersSnapshot | null;
   /** Address the host's agent reported for players (null: use the default). */
   joinAddress: string | null;
+  /** The agent's automatic playit tunnel (null: not used, or offline). */
+  tunnel: TunnelInfo | null;
   agent: AgentStatus | null;
   pendingChanges: boolean;
 }
@@ -65,6 +67,7 @@ export class ServerService {
       state: online ? this.hub.getState(hostId) : null,
       players: online ? this.hub.getPlayers(hostId) : null,
       joinAddress: online ? this.hub.getJoinAddress(hostId) : null,
+      tunnel: online ? this.hub.getTunnel(hostId) : null,
       agent: await this.repo.getAgentStatus(guildId),
       pendingChanges: server !== null && server.appliedVersion < server.configVersion,
     };

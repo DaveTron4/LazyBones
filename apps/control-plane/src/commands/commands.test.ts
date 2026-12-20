@@ -4,6 +4,7 @@ import { CommandRegistry } from '../discord/registry.js';
 import { createHarness, GUILD, type Harness } from '../testing/harness.js';
 import { servicesFor } from '../testing/services.js';
 import { ALL_COMMANDS } from './index.js';
+import { playitField } from './setup.js';
 
 let h: Harness;
 const registry = new CommandRegistry(ALL_COMMANDS);
@@ -105,6 +106,34 @@ describe('/setup', () => {
     expect(ctx.lastText()).toMatch(/All set/);
     expect(ctx.lastText()).toContain('0.1.0');
     expect(ctx.lastText()).toContain('just now');
+  });
+
+  it('shows the playit sign-in link and then the address', async () => {
+    const { agent } = await h.pairAgent();
+    let ctx = await run('setup', { subcommand: 'status' });
+    expect(ctx.lastText()).not.toContain('playit');
+
+    agent.reportTunnel({ status: 'needs_claim', claimUrl: 'https://playit.gg/claim/0a1b2c3d4e' });
+    ctx = await run('setup', { subcommand: 'status' });
+    expect(ctx.lastText()).toContain('[Link playit.gg](https://playit.gg/claim/0a1b2c3d4e)');
+    expect(ctx.last?.ephemeral).toBe(true);
+
+    agent.reportTunnel({ status: 'ready', address: 'fun.joinmc.link' });
+    ctx = await run('setup', { subcommand: 'status' });
+    expect(ctx.lastText()).toContain('fun.joinmc.link');
+  });
+});
+
+describe('playitField', () => {
+  it('describes each tunnel status', () => {
+    expect(playitField(null)).toBeNull();
+    expect(playitField({ status: 'connecting' })?.value).toMatch(/Setting up/);
+    expect(playitField({ status: 'ready', address: 'a.joinmc.link' })?.value).toBe(
+      '✅ `a.joinmc.link`',
+    );
+    expect(playitField({ status: 'error', message: '@everyone **hi**' })?.value).not.toContain(
+      '@everyone',
+    );
   });
 });
 

@@ -5,9 +5,13 @@ import { ensureToken } from './bootstrap.js';
 import { AgentConnection } from './connection/agent-connection.js';
 import { pair, PairingError } from './connection/pairing.js';
 import { DockerRuntime } from './docker/docker.adapter.js';
-import { agentSocketUrl, loadEnv } from './env.js';
+import { agentSocketUrl, loadEnv, playitEnabled } from './env.js';
 import { RconClient } from './rcon/client.js';
 import { RCON_PORT } from './docker/minecraft.js';
+import { PlayitClient } from './playit/playit-api.js';
+import { httpPlayitTransport } from './playit/playit-api.adapter.js';
+import { PLAYIT_TUNNEL_NAME, playitSidecar } from './playit/playit-container.js';
+import { PlayitLinker } from './playit/playit-linker.js';
 import { ServerController } from './server/controller.js';
 import { StateStore } from './state/state-store.js';
 import { AGENT_VERSION } from './version.js';
@@ -45,6 +49,7 @@ async function main(): Promise<void> {
   }
 
   let connection: AgentConnection | null = null;
+  const usePlayit = playitEnabled(env);
   const controller = new ServerController({
     runtime: new DockerRuntime(),
     rcon: () =>
@@ -67,8 +72,33 @@ async function main(): Promise<void> {
         keep: env.BACKUP_KEEP,
       }),
     emit: (message) => connection?.send(message),
+    sidecar: () => {
+      const secret = store.get().playitSecret;
+      return usePlayit && secret
+        ? playitSidecar({
+            secret,
+            image: env.PLAYIT_IMAGE,
+            minecraftContainer: env.MC_CONTAINER_NAME,
+          })
+        : null;
+    },
     log,
   });
+
+  const linker = usePlayit
+    ? new PlayitLinker({
+        api: new PlayitClient(httpPlayitTransport(), `lazybones-agent ${AGENT_VERSION}`),
+        secrets: {
+          get: () => store.get().playitSecret,
+          set: (secret) => store.update({ playitSecret: secret }),
+        },
+        tunnelName: PLAYIT_TUNNEL_NAME,
+        localPort: 25565,
+        emit: (update) => connection?.send(update),
+        onSecret: () => controller.refreshSidecar(),
+        log,
+      })
+    : null;
 
   connection = new AgentConnection({
     url: agentSocketUrl(env.CONTROL_PLANE_URL),
@@ -79,6 +109,8 @@ async function main(): Promise<void> {
     onCommand: (command) => controller.handle(command),
     onConnected: () => {
       controller.emitState();
+      const tunnel = linker?.lastUpdate();
+      if (tunnel) connection?.send(tunnel);
     },
     onFatal: (code, reason) => {
       log(`The control plane closed the connection for good (${code}: ${reason || 'no reason'}).`);
@@ -96,6 +128,7 @@ async function main(): Promise<void> {
 
   await controller.recover();
   connection.start();
+  void linker?.run();
 
   const poller = setInterval(() => {
     controller.poll().catch((error: unknown) => {
@@ -106,6 +139,7 @@ async function main(): Promise<void> {
   const shutdown = () => {
     log('Shutting down (the Minecraft server keeps running)');
     clearInterval(poller);
+    linker?.stop();
     connection.stop();
     process.exit(0);
   };

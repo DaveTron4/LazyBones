@@ -25,6 +25,13 @@ const EnvSchema = z.object({
     (value) => (typeof value === 'string' ? value.trim() || undefined : value),
     JoinAddressSchema.optional(),
   ),
+  /**
+   * auto: link playit.gg from Discord and give players an address automatically.
+   * off: no playit (use MC_PUBLIC_ADDRESS, port forwarding or a VPN instead).
+   * A non-empty MC_PUBLIC_ADDRESS also turns it off.
+   */
+  PLAYIT: z.enum(['auto', 'off']).default('auto'),
+  PLAYIT_IMAGE: z.string().min(1).default('ghcr.io/playit-cloud/playit-agent:2.1'),
   BACKUP_KEEP: z.coerce.number().int().min(1).max(100).default(5),
   POLL_INTERVAL_SECONDS: z.coerce.number().int().min(5).max(300).default(30),
 });
@@ -41,6 +48,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AgentEnv {
     ...result.data,
     MC_RCON_HOST: result.data.MC_RCON_HOST ?? result.data.MC_CONTAINER_NAME,
   };
+}
+
+/** Whether the agent should set up playit.gg by itself. */
+export function playitEnabled(env: Pick<AgentEnv, 'PLAYIT' | 'MC_PUBLIC_ADDRESS'>): boolean {
+  return env.PLAYIT === 'auto' && env.MC_PUBLIC_ADDRESS === undefined;
 }
 
 /** ws(s)://host/agent for an http(s) control-plane URL. */
