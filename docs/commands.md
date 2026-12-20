@@ -18,12 +18,12 @@ The milestone column shows when each command ships. ✅ marks commands that are 
 
 ### Setup and help
 
-| Command            | Level | Behaviour                                                                                                                                                                                  | Milestone           |
-| ------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| `/help` ✅         | P     | Overview and links to docs                                                                                                                                                                 | M2                  |
-| `/setup start` ✅  | A     | Accept the Minecraft EULA, then get a one-time pairing code and a ready-made `compose.yaml` for **your own machine** (AWS with a CloudFormation link in M3). Sets the notification channel | M2 (self), M3 (AWS) |
-| `/setup status` ✅ | A     | Pairing and agent health, plus the playit.gg sign-in link (only you see it) and the public address once linked                                                                             | M2                  |
-| `/setup reset` ✅  | A     | Unlink the host, with a confirmation button                                                                                                                                                | M2                  |
+| Command            | Level | Behaviour                                                                                                                                                                                                                                                            | Milestone           |
+| ------------------ | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `/help` ✅         | P     | Overview and links to docs                                                                                                                                                                                                                                           | M2                  |
+| `/setup start` ✅  | A     | Accept the Minecraft EULA, then get a one-time pairing code with a one-command installer (PowerShell for Windows, sh for macOS/Linux) and a ready-made `compose.yaml` for **your own machine** (AWS with a CloudFormation link in M3). Sets the notification channel | M2 (self), M3 (AWS) |
+| `/setup status` ✅ | A     | Pairing and agent health, plus the playit.gg sign-in link (only you see it) and the public address once linked                                                                                                                                                       | M2                  |
+| `/setup reset` ✅  | A     | Unlink the host, with a confirmation button                                                                                                                                                                                                                          | M2                  |
 
 ### Server lifecycle
 

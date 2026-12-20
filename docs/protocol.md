@@ -48,7 +48,7 @@ Planned for later versions: `restore` and `upgrade`. They'll be added as optiona
 
 ## Pairing
 
-Pairing is plain HTTP, not WebSocket. The agent sends `POST /pair` with `{ "code": "ABCD-EFGH", "agentVersion": "…" }` and receives `{ "token": "…", "hostId": "…" }`. An unknown, used or expired code gets `404`; too many attempts get `429`. Codes are single-use and expire after 15 minutes. The control plane stores only SHA-256 hashes of codes and tokens.
+Pairing is plain HTTP, not WebSocket. The agent sends `POST /pair` with `{ "code": "ABCD-EFGH", "agentVersion": "…" }` and receives `{ "token": "…", "hostId": "…" }`. An unknown, used or expired code gets `404`; too many attempts get `429`. Codes are single-use and expire after 60 minutes (long enough for the installer to set up Docker and restart Windows). The control plane stores only SHA-256 hashes of codes and tokens.
 
 ## Close codes
 

@@ -66,6 +66,7 @@ export async function createControlPlane(options: ControlPlaneOptions) {
     log,
     ...(options.trustProxy === undefined ? {} : { trustProxy: options.trustProxy }),
     ...(options.helloTimeoutMs === undefined ? {} : { helloTimeoutMs: options.helloTimeoutMs }),
+    installer: { controlPlaneUrl: options.agentControlPlaneUrl, image: options.agentImage },
   });
 
   return { hub, service, services, registry, http };

@@ -82,7 +82,7 @@ sequenceDiagram
   participant Bot as Control plane
   participant Agent
   Admin->>Bot: /setup → "My own machine"
-  Bot-->>Admin: one-time code (15 min) + docker run command
+  Bot-->>Admin: one-time code (60 min) + one-command installer
   Admin->>Agent: docker run … --pair CODE
   Agent->>Bot: exchange CODE
   Bot-->>Agent: long-lived token (stored hashed)
@@ -135,7 +135,7 @@ sequenceDiagram
 
 ## Security
 
-- Agent tokens are stored hashed. Agents only connect over WSS. Pairing codes are single-use and expire after 15 minutes.
+- Agent tokens are stored hashed. Agents only connect over WSS. Pairing codes are single-use and expire after 60 minutes.
 - We never store cloud credentials. We assume the customer's role with an ExternalId, scoped to its own tagged instance.
 - Stored references are encrypted at rest (libsodium secretbox, with the key from the environment).
 - RCON never leaves the Docker network. `/server command` is admin-only, filtered by a blocklist, and written to the audit log.

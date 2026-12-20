@@ -5,6 +5,11 @@ import websocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { AgentHub } from '../hub/agent-hub.js';
 import { CLOSE_UNAUTHORIZED } from '@craftctl/protocol';
+import {
+  parseInstallFile,
+  renderUnixInstaller,
+  renderWindowsInstaller,
+} from '../core/installer.js';
 import { handleAgentSocket } from './agent-socket.js';
 import { clientIp, type TrustProxy } from './client-ip.js';
 
@@ -19,6 +24,10 @@ export interface HttpServerOptions {
   /** Set to "cloudflare" when the server is only reachable through Cloudflare Tunnel. */
   trustProxy?: TrustProxy;
   helloTimeoutMs?: number;
+  /** Serves the one-command installers from /setup start. */
+  installer?: { controlPlaneUrl: string; image: string };
+  /** Installer downloads allowed per IP per minute. */
+  installRateLimit?: number;
 }
 
 /** Health check, agent pairing and the agent WebSocket. */
@@ -48,6 +57,26 @@ export async function buildHttpServer(options: HttpServerOptions): Promise<Fasti
       return { token: paired.token, hostId: paired.hostId };
     },
   );
+
+  // The code is only checked for its shape, never looked up, so this can't be used to test codes
+  const { installer } = options;
+  if (installer) {
+    app.get<{ Params: { file: string } }>(
+      '/install/:file',
+      { config: { rateLimit: { max: options.installRateLimit ?? 30, timeWindow: '1 minute' } } },
+      (request, reply) => {
+        const parsed = parseInstallFile(request.params.file);
+        if (!parsed) return reply.code(404).send({ error: 'not found' });
+        const bundle = { ...installer, pairCode: parsed.code };
+        const script =
+          parsed.kind === 'ps1' ? renderWindowsInstaller(bundle) : renderUnixInstaller(bundle);
+        return reply
+          .header('content-type', 'text/plain; charset=utf-8')
+          .header('cache-control', 'no-store')
+          .send(script);
+      },
+    );
+  }
 
   // Each attempt costs a token lookup, so limit them like pairing
   const agentLimit = {
