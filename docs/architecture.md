@@ -1,8 +1,8 @@
 # Architecture
 
-> Working name: **craftctl**. The brand is chosen before launch.
+> Product name: **Lazybones**. Code, packages and images keep the working name `craftctl` ([ADR-0008](adr/0008-product-name-lazybones.md)).
 
-craftctl lets a group of friends run a low-cost Minecraft Java server on **their own** cloud account or machine, and control everything from Discord. The server only runs while people are playing: it starts on `/server start` and stops itself after it has been idle for a set time.
+Lazybones lets a group of friends run a low-cost Minecraft Java server on **their own** cloud account or machine, and control everything from Discord. The server only runs while people are playing: it starts on `/server start` and stops itself after it has been idle for a set time.
 
 ## Components
 

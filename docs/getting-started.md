@@ -1,6 +1,6 @@
 # Getting started: your own Minecraft server, controlled from Discord
 
-craftctl lets your Discord server start, stop and manage a Minecraft Java server. The Minecraft server runs on **a computer you own** (a gaming PC, laptop or home server) or a cloud server you rent. It shuts itself down when nobody is playing, and friends control it with slash commands like `/server start`.
+Lazybones lets your Discord server start, stop and manage a Minecraft Java server. The Minecraft server runs on **a computer you own** (a gaming PC, laptop or home server) or a cloud server you rent. It shuts itself down when nobody is playing, and friends control it with slash commands like `/server start`.
 
 It takes about 15 minutes:
 
@@ -13,9 +13,9 @@ It takes about 15 minutes:
 
 Open the invite link and choose your Discord server. You need the **Manage Server** permission there.
 
-> **Invite link:** `https://discord.com/oauth2/authorize?client_id=<APPLICATION_ID>&scope=bot+applications.commands&permissions=51200`
+> **[Add Lazybones to your Discord server](https://discord.com/oauth2/authorize?client_id=1489669960954548245&scope=bot+applications.commands&permissions=51200)**
 >
-> (Bot operators: put your app's Application ID in place of `<APPLICATION_ID>` before sharing. 51200 = View Channels, Send Messages, Embed Links, Attach Files.)
+> The bot asks for View Channels, Send Messages, Embed Links and Attach Files (permissions 51200) and nothing else.
 
 ## 2. Install Docker on the Minecraft computer
 
@@ -28,7 +28,7 @@ The computer has to be on while people play. Plan on at least 4 GB of free memor
 
 1. In Discord, in the channel where the bot should post updates, run **`/setup start`** and accept the Minecraft EULA.
 2. The bot replies (only you can see it) with a pairing code and a file named **`compose.yaml`**. Download it.
-3. On the Minecraft computer, make a new folder, for example `Documents\craftctl`, and put `compose.yaml` in it.
+3. On the Minecraft computer, make a new folder, for example `Documents\lazybones`, and put `compose.yaml` in it.
 4. Open a terminal in that folder. On Windows, right-click inside the folder and choose **Open in Terminal**. Then run:
 
    ```bash
@@ -65,12 +65,12 @@ See `/help` for everything else, such as the version, server type, memory and wh
 
 ## Day to day
 
-| Task                           | What to do                                                                                           |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Update the agent               | In the folder: `docker compose pull`, then `docker compose up -d`                                    |
-| Move to another computer       | `/setup reset`, then follow step 3 on the new computer (copy the world first if you want to keep it) |
-| See what the agent is doing    | In the folder: `docker compose logs -f agent`                                                        |
-| Stop craftctl on this computer | `/server stop`, then in the folder: `docker compose down`                                            |
+| Task                            | What to do                                                                                           |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Update the agent                | In the folder: `docker compose pull`, then `docker compose up -d`                                    |
+| Move to another computer        | `/setup reset`, then follow step 3 on the new computer (copy the world first if you want to keep it) |
+| See what the agent is doing     | In the folder: `docker compose logs -f agent`                                                        |
+| Stop Lazybones on this computer | `/server stop`, then in the folder: `docker compose down`                                            |
 
 ## Troubleshooting
 

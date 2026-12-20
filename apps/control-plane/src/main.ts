@@ -17,7 +17,7 @@ const log = (message: string, error?: unknown) => {
 
 async function main(): Promise<void> {
   const env = loadEnv();
-  log(`Starting craftctl control plane ${CONTROL_PLANE_VERSION}`);
+  log(`Starting Lazybones control plane ${CONTROL_PLANE_VERSION}`);
 
   const { db, close } = await connectPostgres(env.DATABASE_URL);
   log('Database ready (migrations applied)');

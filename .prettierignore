@@ -4,3 +4,5 @@ pnpm-lock.yaml
 **/coverage/
 .turbo/
 CHANGELOG.md
+# Rewritten by release-please on every release
+.release-please-manifest.json

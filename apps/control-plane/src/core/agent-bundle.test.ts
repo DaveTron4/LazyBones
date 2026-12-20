@@ -14,7 +14,7 @@ interface ComposeFile {
 
 const rendered = parse(
   renderAgentCompose({
-    controlPlaneUrl: 'https://craftctl.example.com',
+    controlPlaneUrl: 'https://api.example.com',
     pairCode: 'ABCD-EFGH',
     image: 'ghcr.io/owner/craftctl-agent:stable',
   }),
@@ -29,7 +29,7 @@ describe('renderAgentCompose', () => {
     const agent = rendered.services.agent;
     expect(agent?.image).toBe('ghcr.io/owner/craftctl-agent:stable');
     expect(agent?.environment).toMatchObject({
-      CONTROL_PLANE_URL: 'https://craftctl.example.com',
+      CONTROL_PLANE_URL: 'https://api.example.com',
       PAIR_CODE: 'ABCD-EFGH',
       MC_PUBLIC_ADDRESS: '',
     });

@@ -34,6 +34,7 @@ describe('/help', () => {
   it('lists commands for everyone', async () => {
     const ctx = await run('help', { manageGuild: false });
     expect(ctx.lastText()).toContain('/server start');
+    expect(ctx.lastText()).toContain('Lazybones');
     expect(ctx.last?.ephemeral).toBe(true);
   });
 });
