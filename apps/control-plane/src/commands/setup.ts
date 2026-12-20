@@ -1,16 +1,38 @@
 import { PAIRING_CODE_TTL_MS } from '@craftctl/db';
 import { SlashCommandBuilder } from 'discord.js';
 import { renderAgentCompose } from '../core/agent-bundle.js';
+import { escapeAgentText } from '../core/notifications.js';
 import { COLORS, type CommandContext } from '../discord/context.js';
 import type { CommandDefinition, Services } from '../discord/registry.js';
+import type { TunnelInfo } from '../hub/agent-hub.js';
 import { timeAgo, yesNo } from './format.js';
 
 const EULA_URL = 'https://aka.ms/MinecraftEULA';
 const DOCKER_URL = 'https://docs.docker.com/get-started/get-docker/';
 
+/** One /setup status field for the automatic playit tunnel, or null when it isn't used. */
+export function playitField(tunnel: TunnelInfo | null): { name: string; value: string } | null {
+  if (!tunnel) return null;
+  const name = 'Public address (playit.gg)';
+  switch (tunnel.status) {
+    case 'needs_claim':
+      return {
+        name,
+        value: `⚠️ Not linked yet. [Link playit.gg](${tunnel.claimUrl}): sign in or create a free account, then approve. Only share this link with people you trust: whoever approves it controls the address.`,
+      };
+    case 'connecting':
+      return { name, value: '⏳ Setting up the tunnel…' };
+    case 'ready':
+      return { name, value: `✅ \`${tunnel.address}\`` };
+    case 'error':
+      return { name, value: `❌ ${escapeAgentText(tunnel.message)}` };
+  }
+}
+
 async function status(ctx: CommandContext, { servers }: Services) {
   const s = await servers.status(ctx.guildId);
   const lastSeen = s.agent?.lastSeenAt;
+  const playit = playitField(s.tunnel);
   await ctx.respond({
     ephemeral: true,
     embeds: [
@@ -27,6 +49,7 @@ async function status(ctx: CommandContext, { servers }: Services) {
           { name: 'Agent online', value: yesNo(s.online), inline: true },
           { name: 'Agent version', value: s.agent?.agentVersion ?? '—', inline: true },
           { name: 'Last seen', value: lastSeen ? timeAgo(lastSeen) : 'never', inline: true },
+          ...(playit ? [playit] : []),
         ],
         footer: s.online
           ? { text: 'All set. Try /server start.' }

@@ -2,8 +2,9 @@ import { parseServerConfig, type ServerConfig } from '@craftctl/config';
 import type { CommandMessage, EventKind, ServerState } from '@craftctl/protocol';
 import type { BackupResult } from '../backup/backup.js';
 import { buildContainerSpec, type MinecraftContainerOptions } from '../docker/minecraft.js';
-import type { ContainerRuntime } from '../docker/runtime.js';
+import type { ContainerRuntime, SidecarSpec } from '../docker/runtime.js';
 import { IdleTimer } from '../idle/idle-timer.js';
+import type { TunnelUpdate } from '../playit/playit-linker.js';
 import { runRcon, type RconConnector } from '../rcon/client.js';
 import { parseListResponse, type PlayerInfo } from '../rcon/list.js';
 import type { StateStore } from '../state/state-store.js';
@@ -12,7 +13,8 @@ import type { StateStore } from '../state/state-store.js';
 export type Outbound =
   | { type: 'state'; state: ServerState }
   | { type: 'players'; online: number; max: number; names: string[] }
-  | { type: 'event'; kind: EventKind; message: string };
+  | { type: 'event'; kind: EventKind; message: string }
+  | TunnelUpdate;
 
 /** Output of `apply_config`, read by the control plane. */
 export const APPLY_RESULT = {
@@ -35,6 +37,11 @@ export interface ControllerOptions {
   container: Omit<MinecraftContainerOptions, 'rconPassword'>;
   backup: () => Promise<BackupResult | null>;
   emit: (message: Outbound) => void;
+  /**
+   * A container to run next to Minecraft, sharing its network (the playit
+   * tunnel). Null while there is none, e.g. before playit is linked.
+   */
+  sidecar?: () => SidecarSpec | null;
   log?: (message: string) => void;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
@@ -121,6 +128,7 @@ export class ServerController {
     if (await this.options.runtime.isRunning(this.options.container.name)) {
       this.log('Minecraft container is already running; waiting for it to answer RCON');
       this.setState('starting');
+      await this.startSidecar();
       this.readyTask = this.waitForReady();
     } else {
       this.emitState();
@@ -153,6 +161,7 @@ export class ServerController {
       this.setState('stopped');
       throw error;
     }
+    await this.startSidecar();
     this.runningEnv = JSON.stringify(spec.env);
     this.readyTask = this.waitForReady();
     return 'Starting. The first start downloads Minecraft and can take a few minutes.';
@@ -174,6 +183,7 @@ export class ServerController {
       await this.tryRcon('save-all flush');
     }
 
+    await this.stopSidecar();
     try {
       await this.options.runtime.stop(this.options.container.name, this.stopTimeoutSeconds);
     } catch (error) {
@@ -187,6 +197,38 @@ export class ServerController {
     const backupNote = await this.runBackup();
     this.setState('stopped');
     return `Stopped. ${backupNote}`;
+  }
+
+  /** Start the sidecar now if Minecraft is up, e.g. right after playit was linked. */
+  async refreshSidecar(): Promise<void> {
+    if (this.current === 'starting' || this.current === 'ready') await this.startSidecar();
+  }
+
+  /** A failing sidecar never blocks Minecraft itself; it is logged and retried on the next start. */
+  private async startSidecar(): Promise<void> {
+    const spec = this.options.sidecar?.();
+    if (!spec) return;
+    try {
+      await this.options.runtime.pullImage(spec.image);
+    } catch (error) {
+      // An image from an earlier start may still be there
+      this.log(`Could not pull ${spec.image}: ${String(error)}`);
+    }
+    try {
+      await this.options.runtime.runSidecar(spec);
+    } catch (error) {
+      this.log(`Could not start ${spec.name}: ${String(error)}`);
+    }
+  }
+
+  private async stopSidecar(): Promise<void> {
+    const spec = this.options.sidecar?.();
+    if (!spec) return;
+    try {
+      await this.options.runtime.stop(spec.name, 10);
+    } catch (error) {
+      this.log(`Could not stop ${spec.name}: ${String(error)}`);
+    }
   }
 
   async restart(): Promise<string> {

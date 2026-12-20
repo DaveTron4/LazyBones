@@ -29,8 +29,11 @@ services:
       CONTROL_PLANE_URL: ${quote(options.controlPlaneUrl)}
       # One-time code; it does nothing after the first successful start.
       PAIR_CODE: ${quote(options.pairCode)}
-      # The address friends type into Minecraft, e.g. your playit.gg address.
-      # Edit it, then run "docker compose up -d" again.
+      # Friends get a public address from playit.gg automatically: after the
+      # first start, an admin links playit from /setup status in Discord.
+      # To use your own address instead (port forwarding, a VPN, a domain),
+      # put it here and run "docker compose up -d" again; that turns playit off.
+      PLAYIT: "auto"
       MC_PUBLIC_ADDRESS: ""
       MC_DATA_VOLUME: craftctl-agent_mc-data
       MC_NETWORK: craftctl-agent_default

@@ -91,7 +91,43 @@ export const EventMessageSchema = z.object({
   message: z.string().max(1000),
 });
 
-export const AgentMessageSchema = z.discriminatedUnion('type', [
+/** playit.gg sign-in page for one claim code (lowercase hex, as playit generates it). */
+export const PlayitClaimUrlSchema = z
+  .string()
+  .regex(/^https:\/\/playit\.gg\/claim\/[0-9a-f]{8,64}$/, 'must be a playit.gg claim link');
+
+export const TUNNEL_STATUSES = ['needs_claim', 'connecting', 'ready', 'error'] as const;
+export type TunnelStatus = (typeof TUNNEL_STATUSES)[number];
+
+/**
+ * Added in v1 (optional): progress of the agent's automatic playit.gg tunnel.
+ * `needs_claim` carries the sign-in link an admin must approve; `ready`
+ * carries the address players use, which replaces hello.joinAddress.
+ */
+export const TunnelMessageSchema = z.discriminatedUnion('status', [
+  z.object({
+    type: z.literal('tunnel'),
+    id: messageId,
+    status: z.literal('needs_claim'),
+    claimUrl: PlayitClaimUrlSchema,
+  }),
+  z.object({ type: z.literal('tunnel'), id: messageId, status: z.literal('connecting') }),
+  z.object({
+    type: z.literal('tunnel'),
+    id: messageId,
+    status: z.literal('ready'),
+    address: JoinAddressSchema,
+  }),
+  z.object({
+    type: z.literal('tunnel'),
+    id: messageId,
+    status: z.literal('error'),
+    message: z.string().max(500),
+  }),
+]);
+export type TunnelMessage = z.infer<typeof TunnelMessageSchema>;
+
+const AgentMessageVariants = z.discriminatedUnion('type', [
   HelloMessageSchema,
   HeartbeatMessageSchema,
   StateMessageSchema,
@@ -99,6 +135,8 @@ export const AgentMessageSchema = z.discriminatedUnion('type', [
   ResultMessageSchema,
   EventMessageSchema,
 ]);
+
+export const AgentMessageSchema = z.union([AgentMessageVariants, TunnelMessageSchema]);
 export type AgentMessage = z.infer<typeof AgentMessageSchema>;
 
 // ── Control plane → agent ────────────────────────────────────────────────────

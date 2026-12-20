@@ -7,7 +7,7 @@ It takes about 15 minutes:
 1. Add the bot to your Discord server.
 2. Install Docker on the computer that will run Minecraft.
 3. Run `/setup start`, save the file it gives you, and start it.
-4. Give friends a public address with playit.gg.
+4. Approve playit.gg so friends can join from anywhere.
 
 ## 1. Add the bot
 
@@ -41,18 +41,15 @@ The code works once and expires after 15 minutes. If it expires, run `/setup sta
 
 ## 4. Let friends join from anywhere
 
-Your server needs an address that works outside your home. [playit.gg](https://playit.gg) gives you one for free, without touching your router:
+Your server needs an address that works outside your home. Lazybones gets one from [playit.gg](https://playit.gg) for free, without touching your router:
 
-1. On the **Minecraft computer**, install playit. On Windows: `winget install DevelopedMethods.playit`. For other systems, see playit.gg/download. Open it and follow the link to create an account and claim it.
-2. In the playit dashboard, **add a tunnel**: type **Minecraft Java**, local address `127.0.0.1`, local port `25565`.
-3. Copy the address playit shows (like `something.joinmc.link`).
-4. Open `compose.yaml` in a text editor and put it on the `MC_PUBLIC_ADDRESS` line:
+1. Shortly after the computer connects, the bot posts **"an admin needs to link playit.gg"** in your channel.
+2. Run **`/setup status`**. Click **Link playit.gg** (only you can see it), sign in or create a free playit account, and click **Approve**.
+3. Within a minute the bot posts the address, like `something.joinmc.link`.
 
-   ```yaml
-   MC_PUBLIC_ADDRESS: 'something.joinmc.link'
-   ```
+Only share that link with people you trust: whoever approves it owns the address.
 
-5. Save, and in the same folder run `docker compose up -d` again.
+Already have an address (your own playit tunnel, port forwarding, a domain)? Open `compose.yaml` in a text editor, put it on the `MC_PUBLIC_ADDRESS` line, save, and run `docker compose up -d` again in the folder. That turns the automatic playit setup off.
 
 ## 5. Play
 
@@ -79,6 +76,6 @@ See `/help` for everything else, such as the version, server type, memory and wh
 | `docker` isn't recognised                | Docker Desktop isn't installed or isn't running. Start it and open a new terminal.                                                           |
 | `/setup status` says Agent online ❌     | Run `docker compose logs agent` in the folder. "not paired yet" or "token was rejected" means run `/setup start` again and use the new file. |
 | "The host is offline" in Discord         | The computer is off, asleep, or Docker isn't running. Start Docker, then `docker compose up -d` in the folder.                               |
-| Discord shows `localhost` as the address | Fill in `MC_PUBLIC_ADDRESS` in `compose.yaml` and run `docker compose up -d` again.                                                          |
-| Friends get "Connection refused"         | Is the server running (`/server status`)? Is playit online, with the tunnel pointing at `127.0.0.1:25565`?                                   |
+| Discord shows `localhost` as the address | Run `/setup status` and approve the playit.gg link, or fill in `MC_PUBLIC_ADDRESS` in `compose.yaml` and run `docker compose up -d` again.   |
+| Friends get "Connection refused"         | Is the server running (`/server status`)? Does `/setup status` show a ✅ playit address?                                                     |
 | Friends get "You are not whitelisted"    | `/players whitelist add <name>`                                                                                                              |

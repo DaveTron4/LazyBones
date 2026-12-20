@@ -43,6 +43,36 @@ describe('AgentHub', () => {
     expect(hub.getJoinAddress(HOST)).toBeNull();
   });
 
+  it('keeps the playit tunnel status and lets its address replace the hello one', () => {
+    const onTunnel = vi.fn();
+    const hub = new AgentHub({ onTunnel });
+    const sink = new FakeSink();
+    hub.connect(HOST, sink, { joinAddress: 'old.example.com' });
+    expect(hub.getTunnel(HOST)).toBeNull();
+
+    const claimUrl = 'https://playit.gg/claim/0a1b2c3d4e';
+    hub.receive(HOST, sink, { type: 'tunnel', id: 't1', status: 'needs_claim', claimUrl });
+    expect(hub.getTunnel(HOST)).toEqual({ status: 'needs_claim', claimUrl });
+    expect(hub.getJoinAddress(HOST)).toBe('old.example.com');
+
+    for (const message of [
+      { status: 'connecting' } as const,
+      { status: 'error', message: 'nope' } as const,
+      { status: 'ready', address: 'fun.joinmc.link' } as const,
+    ]) {
+      hub.receive(HOST, sink, { type: 'tunnel', id: 't', ...message });
+      expect(hub.getTunnel(HOST)).toEqual(message);
+    }
+    expect(hub.getJoinAddress(HOST)).toBe('fun.joinmc.link');
+    expect(onTunnel).toHaveBeenLastCalledWith(HOST, {
+      status: 'ready',
+      address: 'fun.joinmc.link',
+    });
+
+    hub.disconnect(HOST, sink);
+    expect(hub.getTunnel(HOST)).toBeNull();
+  });
+
   it('sends commands with ids and resolves on the matching result', async () => {
     const { hub, sink } = setup();
     const pending = hub.request(HOST, { type: 'stop', warnSeconds: 30 });

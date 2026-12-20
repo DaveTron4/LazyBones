@@ -6,6 +6,7 @@ import { startFakeRconServer, type FakeRconServer } from '@craftctl/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BackupResult } from '../backup/backup.js';
 import { FakeRuntime } from '../docker/fake-runtime.js';
+import type { SidecarSpec } from '../docker/runtime.js';
 import { RconClient, type RconConnector } from '../rcon/client.js';
 import { StateStore } from '../state/state-store.js';
 import { APPLY_RESULT, BusyError, ServerController, type Outbound } from './controller.js';
@@ -50,7 +51,13 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-function makeController(overrides: { rcon?: RconConnector; readyTimeoutMs?: number } = {}) {
+function makeController(
+  overrides: {
+    rcon?: RconConnector;
+    readyTimeoutMs?: number;
+    sidecar?: () => SidecarSpec | null;
+  } = {},
+) {
   const port = rconServer.port;
   const password = store.get().rconPassword;
   const rcon: RconConnector =
@@ -73,6 +80,7 @@ function makeController(overrides: { rcon?: RconConnector; readyTimeoutMs?: numb
     now: () => clock,
     readyPollMs: 5000,
     readyTimeoutMs: overrides.readyTimeoutMs ?? 60_000,
+    ...(overrides.sidecar ? { sidecar: overrides.sidecar } : {}),
   });
 }
 
@@ -367,5 +375,81 @@ describe('recover', () => {
   it('reports stopped otherwise', async () => {
     await makeController().recover();
     expect(states()).toEqual(['stopped']);
+  });
+});
+
+describe('sidecar (playit)', () => {
+  const playit: SidecarSpec = {
+    name: 'craftctl-mc-playit',
+    image: 'playit:test',
+    env: { SECRET_KEY: 'secret' },
+    networkOf: 'craftctl-mc',
+  };
+
+  it('starts the sidecar after Minecraft and stops it first', async () => {
+    const controller = makeController({ sidecar: () => playit });
+    await controller.start();
+    expect(runtime.sidecars.get(playit.name)).toEqual(playit);
+    expect(runtime.pulled).toContain('playit:test');
+    expect(runtime.calls.indexOf('runSidecar')).toBeGreaterThan(runtime.calls.indexOf('start'));
+
+    await controller.whenSettled();
+    await controller.stop(0);
+    expect(runtime.sidecars.size).toBe(0);
+    expect(runtime.running).toBe(false);
+  });
+
+  it('runs no sidecar while there is none', async () => {
+    const controller = makeController({ sidecar: () => null });
+    await controller.start();
+    expect(runtime.calls).not.toContain('runSidecar');
+    await controller.whenSettled();
+    await controller.stop(0);
+  });
+
+  it('keeps Minecraft running when the sidecar fails', async () => {
+    const controller = makeController({ sidecar: () => playit });
+    runtime.failOn = 'runSidecar';
+    expect(await controller.start()).toMatch(/Starting/);
+    await controller.whenSettled();
+    expect(controller.state).toBe('ready');
+    expect(runtime.sidecars.size).toBe(0);
+  });
+
+  it('still starts the sidecar when the image pull fails', async () => {
+    const controller = makeController({ sidecar: () => playit });
+    await controller.start();
+    await controller.whenSettled();
+    runtime.failOn = 'pullImage';
+    runtime.sidecars.clear();
+    await controller.refreshSidecar();
+    expect(runtime.sidecars.has(playit.name)).toBe(true);
+  });
+
+  it('starts the sidecar when playit is linked while the server runs', async () => {
+    let spec: SidecarSpec | null = null;
+    const controller = makeController({ sidecar: () => spec });
+    await controller.start();
+    await controller.whenSettled();
+    expect(runtime.sidecars.size).toBe(0);
+
+    spec = playit;
+    await controller.refreshSidecar();
+    expect(runtime.sidecars.has(playit.name)).toBe(true);
+  });
+
+  it('does not start the sidecar while the server is stopped', async () => {
+    const controller = makeController({ sidecar: () => playit });
+    await controller.refreshSidecar();
+    expect(runtime.calls).not.toContain('runSidecar');
+  });
+
+  it('starts the sidecar for a server that was already running', async () => {
+    runtime.spec = { ...container, image: 'mc', env: {}, memoryBytes: null };
+    runtime.running = true;
+    const controller = makeController({ sidecar: () => playit });
+    await controller.recover();
+    expect(runtime.sidecars.has(playit.name)).toBe(true);
+    await controller.whenSettled();
   });
 });

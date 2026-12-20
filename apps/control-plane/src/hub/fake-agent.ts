@@ -1,5 +1,5 @@
 import type { CommandMessage, ServerState } from '@craftctl/protocol';
-import type { AgentHub, AgentInfo, AgentSink } from './agent-hub.js';
+import type { AgentHub, AgentInfo, AgentSink, TunnelInfo } from './agent-hub.js';
 
 export type FakeAgentReply =
   { ok: true; output?: string } | { ok: false; error: string } | 'silent';
@@ -67,6 +67,10 @@ export class FakeAgent implements AgentSink {
       max,
       names,
     });
+  }
+
+  reportTunnel(tunnel: TunnelInfo): void {
+    this.hub.receive(this.hostId, this, { type: 'tunnel', id: `t${this.seq++}`, ...tunnel });
   }
 
   /** Commands received of one type. */

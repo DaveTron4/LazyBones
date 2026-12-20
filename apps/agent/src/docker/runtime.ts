@@ -13,6 +13,15 @@ export interface ContainerSpec {
   memoryBytes: number | null;
 }
 
+/** A helper container that shares another container's network, like the playit tunnel. */
+export interface SidecarSpec {
+  name: string;
+  image: string;
+  env: Record<string, string>;
+  /** Container whose network namespace this one joins (Docker's container:<name>). */
+  networkOf: string;
+}
+
 /**
  * The small slice of Docker the agent uses. Production code talks to the
  * Docker socket through dockerode (docker.adapter.ts); tests use FakeRuntime.
@@ -26,4 +35,6 @@ export interface ContainerRuntime {
   stop(name: string, timeoutSeconds: number): Promise<void>;
   isRunning(name: string): Promise<boolean>;
   logsTail(name: string, lines: number): Promise<string>;
+  /** Remove any existing container with this name, then create and start the sidecar. */
+  runSidecar(spec: SidecarSpec): Promise<void>;
 }

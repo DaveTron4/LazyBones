@@ -32,6 +32,7 @@ describe('renderAgentCompose', () => {
       CONTROL_PLANE_URL: 'https://api.example.com',
       PAIR_CODE: 'ABCD-EFGH',
       MC_PUBLIC_ADDRESS: '',
+      PLAYIT: 'auto',
     });
   });
 

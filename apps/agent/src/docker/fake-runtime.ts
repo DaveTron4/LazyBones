@@ -1,10 +1,12 @@
-import type { ContainerRuntime, ContainerSpec } from './runtime.js';
+import type { ContainerRuntime, ContainerSpec, SidecarSpec } from './runtime.js';
 
 /** In-memory ContainerRuntime for tests. Records every call. */
 export class FakeRuntime implements ContainerRuntime {
   readonly calls: string[] = [];
   readonly pulled: string[] = [];
   spec: ContainerSpec | null = null;
+  /** Running sidecars by name. */
+  readonly sidecars = new Map<string, SidecarSpec>();
   running = false;
   logs = '';
   /** Set to make the next call of that method throw. */
@@ -38,8 +40,9 @@ export class FakeRuntime implements ContainerRuntime {
     return Promise.resolve();
   }
 
-  stop(): Promise<void> {
+  stop(name: string): Promise<void> {
     this.check('stop');
+    if (this.sidecars.delete(name)) return Promise.resolve();
     this.running = false;
     return Promise.resolve();
   }
@@ -47,6 +50,13 @@ export class FakeRuntime implements ContainerRuntime {
   isRunning(): Promise<boolean> {
     this.check('isRunning');
     return Promise.resolve(this.running);
+  }
+
+  runSidecar(spec: SidecarSpec): Promise<void> {
+    this.check('runSidecar');
+    if (!this.running) return Promise.reject(new Error(`${spec.networkOf} is not running`));
+    this.sidecars.set(spec.name, spec);
+    return Promise.resolve();
   }
 
   logsTail(_name: string, lines: number): Promise<string> {
