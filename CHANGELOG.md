@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/DaveTron4/LazyBones/compare/craftctl-v0.2.0...craftctl-v0.3.0) (2026-12-21)
+
+
+### Features
+
+* name the product Lazybones ([0a95840](https://github.com/DaveTron4/LazyBones/commit/0a95840703e113d792c260ca074bacbe66627b84))
+* name the product Lazybones ([fa42a05](https://github.com/DaveTron4/LazyBones/commit/fa42a0503cfe1a1f0a40098f3fc1d13481d63683))
+* one-command installer for the Minecraft computer ([0a18d27](https://github.com/DaveTron4/LazyBones/commit/0a18d27ebd5075566c72e538104702c89878be0b))
+* one-command installer for the Minecraft computer ([d476d66](https://github.com/DaveTron4/LazyBones/commit/d476d660f88441f54e6006614a5afed8b457641b))
+* set up playit.gg automatically from Discord ([e89d7cd](https://github.com/DaveTron4/LazyBones/commit/e89d7cd94b65eabcc9cddf8a25eeb5054f516a62))
+* set up playit.gg automatically from Discord ([4b5523e](https://github.com/DaveTron4/LazyBones/commit/4b5523ebc94e4018a5a06eecbece0b7cb5e83650))
+
 ## [0.2.0](https://github.com/DaveTron4/Bedrock-Control/compare/craftctl-v0.1.0...craftctl-v0.2.0) (2026-12-14)
 
 
