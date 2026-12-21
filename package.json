@@ -1,6 +1,6 @@
 {
   "name": "craftctl",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "On-demand Minecraft servers you control from Discord, on your own cloud or hardware.",
   "type": "module",
