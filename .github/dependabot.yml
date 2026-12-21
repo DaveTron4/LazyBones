@@ -1,17 +1,25 @@
 version: 2
 updates:
+  # Minor and patch updates arrive together in one weekly PR. Major updates
+  # stay ungrouped, so each one gets its own PR and its own CI run: a breaking
+  # change in one package can't block every other update.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
     groups:
-      dev-tooling:
-        dependency-type: development
+      npm-minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
     commit-message:
       prefix: chore
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions-minor-and-patch:
+        patterns: ['*']
+        update-types: [minor, patch]
     commit-message:
       prefix: ci
