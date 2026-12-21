@@ -68,7 +68,7 @@ You should see `Discord bot logged in as …` and `Registered commands in guild 
 
 4. Run **`/setup status`** in Discord. All three ticks should be ✅.
 
-The code works once and expires after 15 minutes. If it expires, run `/setup start` again. After pairing, the agent keeps its token, so you can delete `PAIR_CODE` from `.env`.
+The code works once and expires after 60 minutes. If it expires, run `/setup start` again. After pairing, the agent keeps its token, so you can delete `PAIR_CODE` from `.env`.
 
 ## 5. Play
 

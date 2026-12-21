@@ -52,6 +52,11 @@ describe('/setup', () => {
     const compose = file?.data.toString() ?? '';
     const code = /Pairing code: (\S+)/.exec(ctx.lastText())?.[1] ?? 'missing';
     expect(compose).toContain(`PAIR_CODE: "${code}"`);
+    expect(ctx.lastText()).toContain(`irm http://control-plane:8080/install/${code}.ps1 | iex`);
+    expect(ctx.lastText()).toContain(
+      `curl -fsSL http://control-plane:8080/install/${code}.sh | sh`,
+    );
+    expect(ctx.lastText()).toContain('60 minutes');
     expect(compose).toContain('CONTROL_PLANE_URL: "http://control-plane:8080"');
     expect(compose).toContain('image: "ghcr.io/owner/craftctl-agent:stable"');
     expect((await h.repo.getServer(GUILD))?.eulaAccepted).toBe(true);

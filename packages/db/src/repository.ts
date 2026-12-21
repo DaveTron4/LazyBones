@@ -15,7 +15,8 @@ import { generatePairingCode, generateToken, normalizePairingCode, sha256 } from
 export type PermissionLevel = 'player' | 'operator' | 'admin';
 export type ServerState = 'stopped' | 'starting' | 'ready' | 'stopping' | 'backing_up';
 
-export const PAIRING_CODE_TTL_MS = 15 * 60_000;
+/** Long enough to install Docker and restart Windows with the one-command installer. */
+export const PAIRING_CODE_TTL_MS = 60 * 60_000;
 
 export interface ServerRecord {
   id: string;

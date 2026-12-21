@@ -2,12 +2,13 @@
 
 Lazybones lets your Discord server start, stop and manage a Minecraft Java server. The Minecraft server runs on **a computer you own** (a gaming PC, laptop or home server) or a cloud server you rent. It shuts itself down when nobody is playing, and friends control it with slash commands like `/server start`.
 
-It takes about 15 minutes:
+It takes about 10 minutes:
 
 1. Add the bot to your Discord server.
-2. Install Docker on the computer that will run Minecraft.
-3. Run `/setup start`, save the file it gives you, and start it.
-4. Approve playit.gg so friends can join from anywhere.
+2. Run `/setup start` and paste one command on the computer that will run Minecraft.
+3. Approve playit.gg so friends can join from anywhere.
+
+The computer has to be on while people play. Plan on at least 4 GB of free memory for a few players.
 
 ## 1. Add the bot
 
@@ -17,29 +18,31 @@ Open the invite link and choose your Discord server. You need the **Manage Serve
 >
 > The bot asks for View Channels, Send Messages, Embed Links and Attach Files (permissions 51200) and nothing else.
 
-## 2. Install Docker on the Minecraft computer
-
-- **Windows or macOS:** install [Docker Desktop](https://docs.docker.com/get-started/get-docker/), open it, and wait until it says the engine is running.
-- **Linux:** `curl -fsSL https://get.docker.com | sh`
-
-The computer has to be on while people play. Plan on at least 4 GB of free memory for a few players.
-
-## 3. Pair the computer with your Discord server
+## 2. Connect the Minecraft computer
 
 1. In Discord, in the channel where the bot should post updates, run **`/setup start`** and accept the Minecraft EULA.
-2. The bot replies (only you can see it) with a pairing code and a file named **`compose.yaml`**. Download it.
-3. On the Minecraft computer, make a new folder, for example `Documents\lazybones`, and put `compose.yaml` in it.
-4. Open a terminal in that folder. On Windows, right-click inside the folder and choose **Open in Terminal**. Then run:
-
-   ```bash
-   docker compose up -d
-   ```
-
+2. The bot replies (only you can see it) with a pairing code and one command for each system.
+3. On the computer that will run Minecraft, paste the command:
+   - **Windows:** open **PowerShell** (Start menu → type `PowerShell`) and paste the line that starts with `irm`.
+   - **macOS or Linux:** open a terminal and paste the line that starts with `curl`.
+4. Follow what it says:
+   - If Docker isn't installed, it installs it. Windows asks for permission: click **Yes**.
+   - Docker Desktop may show an agreement the first time: click **Accept**.
+   - If Windows needs a **restart**, restart and sign in. Setup finishes by itself a few minutes later.
+   - On macOS without Docker, it tells you to install [Docker Desktop](https://docs.docker.com/get-started/get-docker/) first. Then paste the command again.
 5. In Discord, run **`/setup status`**. **Agent online** should be ✅.
 
-The code works once and expires after 15 minutes. If it expires, run `/setup start` again and use the new file.
+Everything is saved in a `Lazybones` folder (`Documents\Lazybones` on Windows, `~/lazybones` on macOS and Linux). The code works once and expires after 60 minutes. If it expires, run `/setup start` again and use the new command.
 
-## 4. Let friends join from anywhere
+### Setting it up by hand
+
+Prefer to see every step? Install [Docker](https://docs.docker.com/get-started/get-docker/) (on Linux: `curl -fsSL https://get.docker.com | sh`), save the `compose.yaml` attached to the `/setup start` reply in a new folder, and run this in that folder:
+
+```bash
+docker compose up -d
+```
+
+## 3. Let friends join from anywhere
 
 Your server needs an address that works outside your home. Lazybones gets one from [playit.gg](https://playit.gg) for free, without touching your router:
 
@@ -51,7 +54,7 @@ Only share that link with people you trust: whoever approves it owns the address
 
 Already have an address (your own playit tunnel, port forwarding, a domain)? Open `compose.yaml` in a text editor, put it on the `MC_PUBLIC_ADDRESS` line, save, and run `docker compose up -d` again in the folder. That turns the automatic playit setup off.
 
-## 5. Play
+## 4. Play
 
 - Add players: `/players whitelist add <Minecraft name>`
 - Start: `/server start`. The first start downloads Minecraft and takes a few minutes. The bot posts the address when it's ready.
@@ -65,7 +68,7 @@ See `/help` for everything else, such as the version, server type, memory and wh
 | Task                            | What to do                                                                                           |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Update the agent                | In the folder: `docker compose pull`, then `docker compose up -d`                                    |
-| Move to another computer        | `/setup reset`, then follow step 3 on the new computer (copy the world first if you want to keep it) |
+| Move to another computer        | `/setup reset`, then follow step 2 on the new computer (copy the world first if you want to keep it) |
 | See what the agent is doing     | In the folder: `docker compose logs -f agent`                                                        |
 | Stop Lazybones on this computer | `/server stop`, then in the folder: `docker compose down`                                            |
 
@@ -73,7 +76,7 @@ See `/help` for everything else, such as the version, server type, memory and wh
 
 | Problem                                  | Fix                                                                                                                                          |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docker` isn't recognised                | Docker Desktop isn't installed or isn't running. Start it and open a new terminal.                                                           |
+| `docker` isn't recognised                | Docker Desktop isn't installed or isn't running. Start it, open a new terminal, and paste the command again.                                 |
 | `/setup status` says Agent online ❌     | Run `docker compose logs agent` in the folder. "not paired yet" or "token was rejected" means run `/setup start` again and use the new file. |
 | "The host is offline" in Discord         | The computer is off, asleep, or Docker isn't running. Start Docker, then `docker compose up -d` in the folder.                               |
 | Discord shows `localhost` as the address | Run `/setup status` and approve the playit.gg link, or fill in `MC_PUBLIC_ADDRESS` in `compose.yaml` and run `docker compose up -d` again.   |
