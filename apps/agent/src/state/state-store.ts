@@ -29,6 +29,9 @@ function freshState(): AgentState {
 
 /** Persists the agent's state as one JSON file (written atomically, owner-only). */
 export class StateStore {
+  /** Saves run one at a time, so two writers never share the temp file. */
+  private saving: Promise<void> = Promise.resolve();
+
   private constructor(
     private readonly path: string,
     private state: AgentState,
@@ -71,7 +74,18 @@ export class StateStore {
     await this.save();
   }
 
-  private async save(): Promise<void> {
+  /**
+   * Write the current state. Calls are queued: each one writes the state as it
+   * is when its turn comes, so the file always ends with the latest state.
+   */
+  private save(): Promise<void> {
+    const run = this.saving.then(() => this.write());
+    // Keep the queue going after a failed write; the caller still sees the error.
+    this.saving = run.catch(() => undefined);
+    return run;
+  }
+
+  private async write(): Promise<void> {
     await mkdir(dirname(this.path), { recursive: true });
     const tmp = `${this.path}.tmp`;
     await writeFile(tmp, JSON.stringify(this.state, null, 2), { mode: 0o600 });

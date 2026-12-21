@@ -41,6 +41,30 @@ describe('StateStore', () => {
     expect(reopened.get().rconPassword).toBe(store.get().rconPassword);
   });
 
+  it('handles concurrent updates and keeps the latest state', async () => {
+    const store = await StateStore.open(path);
+    await Promise.all([
+      store.update({ configVersion: 1 }),
+      store.update({ eulaAccepted: true }),
+      store.update({ token: 'tok' }),
+      store.clearToken(),
+      store.update({ configVersion: 2 }),
+    ]);
+    const saved: unknown = JSON.parse(await readFile(path, 'utf8'));
+    expect(saved).toMatchObject({ configVersion: 2, eulaAccepted: true });
+    expect(saved).not.toHaveProperty('token');
+  });
+
+  it('keeps saving after a failed write', async () => {
+    const store = await StateStore.open(path);
+    await rm(dir, { recursive: true, force: true });
+    await writeFile(dir, 'not a directory');
+    await expect(store.update({ configVersion: 1 })).rejects.toThrow();
+    await rm(dir, { force: true });
+    await store.update({ configVersion: 2 });
+    expect((await StateStore.open(path)).get().configVersion).toBe(2);
+  });
+
   it('clears the token', async () => {
     const store = await StateStore.open(path);
     await store.update({ token: 'tok' });
