@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1](https://github.com/DaveTron4/LazyBones/compare/craftctl-v0.3.0...craftctl-v0.3.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* stop concurrent agent state saves from failing ([056b2ec](https://github.com/DaveTron4/LazyBones/commit/056b2ecca2b0a2672bb635fb2d9f64ad45eb4908))
+* stop concurrent agent state saves from failing ([4de503b](https://github.com/DaveTron4/LazyBones/commit/4de503b6315937c1cedf01c72b4949e8c112a33e))
+
 ## [0.3.0](https://github.com/DaveTron4/LazyBones/compare/craftctl-v0.2.0...craftctl-v0.3.0) (2026-12-21)
 
 
